@@ -10,7 +10,7 @@ cert="$RUNNER_TEMP/transport.der"
 cert_pem="$RUNNER_TEMP/transport.pem"
 private_log="$RUNNER_TEMP/offline-prep.log"
 mkdir -p "$bundle" "$transfer"
-python3 - "$GITHUB_WORKSPACE/ci/build-request.json" "$cert" "$source_dir" <<'PY'
+python3 - "$GITHUB_WORKSPACE/ci/toolchain-request.json" "$cert" "$source_dir" <<'PY'
 import base64, json, pathlib, subprocess, sys
 data=json.loads(pathlib.Path(sys.argv[1]).read_text())
 assert data["package"] == "android-tools-40035"
