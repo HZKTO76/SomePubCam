@@ -1,0 +1,428 @@
+name: Provision public Android toolchain
+on:
+  push:
+    branches: [tooling/offline-40035]
+    paths: [ci/toolchain-request.json]
+permissions:
+  contents: read
+concurrency:
+  group: android-local-tools-40035
+  cancel-in-progress: true
+jobs:
+  inputs:
+    if: github.repository_id == '1471367048' && github.actor == 'HZKTO76' && github.triggering_actor == 'HZKTO76' && github.ref == 'refs/heads/tooling/offline-40035' && !contains(github.event.head_commit.message, '[hold-release]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: ''
+      - name: Fetch Android tools and cache dependencies for the local machine
+        run: bash ci/prepare-public-tools.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-manifest.cms') != ''
+        with:
+          name: offline-40035-input-manifest
+          path: transfer/input-manifest.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-000.cms') != ''
+        with:
+          name: offline-40035-input-part-000
+          path: transfer/input-part-000.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-001.cms') != ''
+        with:
+          name: offline-40035-input-part-001
+          path: transfer/input-part-001.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-002.cms') != ''
+        with:
+          name: offline-40035-input-part-002
+          path: transfer/input-part-002.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-003.cms') != ''
+        with:
+          name: offline-40035-input-part-003
+          path: transfer/input-part-003.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-004.cms') != ''
+        with:
+          name: offline-40035-input-part-004
+          path: transfer/input-part-004.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-005.cms') != ''
+        with:
+          name: offline-40035-input-part-005
+          path: transfer/input-part-005.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-006.cms') != ''
+        with:
+          name: offline-40035-input-part-006
+          path: transfer/input-part-006.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-007.cms') != ''
+        with:
+          name: offline-40035-input-part-007
+          path: transfer/input-part-007.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-008.cms') != ''
+        with:
+          name: offline-40035-input-part-008
+          path: transfer/input-part-008.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-009.cms') != ''
+        with:
+          name: offline-40035-input-part-009
+          path: transfer/input-part-009.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-010.cms') != ''
+        with:
+          name: offline-40035-input-part-010
+          path: transfer/input-part-010.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-011.cms') != ''
+        with:
+          name: offline-40035-input-part-011
+          path: transfer/input-part-011.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-012.cms') != ''
+        with:
+          name: offline-40035-input-part-012
+          path: transfer/input-part-012.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-013.cms') != ''
+        with:
+          name: offline-40035-input-part-013
+          path: transfer/input-part-013.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-014.cms') != ''
+        with:
+          name: offline-40035-input-part-014
+          path: transfer/input-part-014.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-015.cms') != ''
+        with:
+          name: offline-40035-input-part-015
+          path: transfer/input-part-015.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-016.cms') != ''
+        with:
+          name: offline-40035-input-part-016
+          path: transfer/input-part-016.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-017.cms') != ''
+        with:
+          name: offline-40035-input-part-017
+          path: transfer/input-part-017.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-018.cms') != ''
+        with:
+          name: offline-40035-input-part-018
+          path: transfer/input-part-018.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-019.cms') != ''
+        with:
+          name: offline-40035-input-part-019
+          path: transfer/input-part-019.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-020.cms') != ''
+        with:
+          name: offline-40035-input-part-020
+          path: transfer/input-part-020.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-021.cms') != ''
+        with:
+          name: offline-40035-input-part-021
+          path: transfer/input-part-021.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-022.cms') != ''
+        with:
+          name: offline-40035-input-part-022
+          path: transfer/input-part-022.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-023.cms') != ''
+        with:
+          name: offline-40035-input-part-023
+          path: transfer/input-part-023.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-024.cms') != ''
+        with:
+          name: offline-40035-input-part-024
+          path: transfer/input-part-024.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-025.cms') != ''
+        with:
+          name: offline-40035-input-part-025
+          path: transfer/input-part-025.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-026.cms') != ''
+        with:
+          name: offline-40035-input-part-026
+          path: transfer/input-part-026.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-027.cms') != ''
+        with:
+          name: offline-40035-input-part-027
+          path: transfer/input-part-027.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-028.cms') != ''
+        with:
+          name: offline-40035-input-part-028
+          path: transfer/input-part-028.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-029.cms') != ''
+        with:
+          name: offline-40035-input-part-029
+          path: transfer/input-part-029.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-030.cms') != ''
+        with:
+          name: offline-40035-input-part-030
+          path: transfer/input-part-030.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-031.cms') != ''
+        with:
+          name: offline-40035-input-part-031
+          path: transfer/input-part-031.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-032.cms') != ''
+        with:
+          name: offline-40035-input-part-032
+          path: transfer/input-part-032.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-033.cms') != ''
+        with:
+          name: offline-40035-input-part-033
+          path: transfer/input-part-033.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-034.cms') != ''
+        with:
+          name: offline-40035-input-part-034
+          path: transfer/input-part-034.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-035.cms') != ''
+        with:
+          name: offline-40035-input-part-035
+          path: transfer/input-part-035.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-036.cms') != ''
+        with:
+          name: offline-40035-input-part-036
+          path: transfer/input-part-036.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-037.cms') != ''
+        with:
+          name: offline-40035-input-part-037
+          path: transfer/input-part-037.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-038.cms') != ''
+        with:
+          name: offline-40035-input-part-038
+          path: transfer/input-part-038.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-039.cms') != ''
+        with:
+          name: offline-40035-input-part-039
+          path: transfer/input-part-039.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-040.cms') != ''
+        with:
+          name: offline-40035-input-part-040
+          path: transfer/input-part-040.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-041.cms') != ''
+        with:
+          name: offline-40035-input-part-041
+          path: transfer/input-part-041.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-042.cms') != ''
+        with:
+          name: offline-40035-input-part-042
+          path: transfer/input-part-042.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-043.cms') != ''
+        with:
+          name: offline-40035-input-part-043
+          path: transfer/input-part-043.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-044.cms') != ''
+        with:
+          name: offline-40035-input-part-044
+          path: transfer/input-part-044.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-045.cms') != ''
+        with:
+          name: offline-40035-input-part-045
+          path: transfer/input-part-045.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-046.cms') != ''
+        with:
+          name: offline-40035-input-part-046
+          path: transfer/input-part-046.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('transfer/input-part-047.cms') != ''
+        with:
+          name: offline-40035-input-part-047
+          path: transfer/input-part-047.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure() && hashFiles('transfer/diagnostics.cms') != ''
+        with:
+          name: offline-40035-prep-diagnostics
+          path: transfer/diagnostics.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
