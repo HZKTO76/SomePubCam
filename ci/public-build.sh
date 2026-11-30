@@ -291,6 +291,15 @@ PY_CERT
 }
 if [[ "$mode" == diagnostics ]]; then
     chat_request || exit 0
+    if [[ -n ${SOMECAM_DIAGNOSTIC_LANE:-} ]]; then
+        case "$SOMECAM_DIAGNOSTIC_LANE" in shaders|native-a|native-b|native-c|strip-trailers|codecs) ;; *) exit 2 ;; esac
+        log="$RUNNER_TEMP/somecam-private-host.log"
+        [[ -f "$log" && ! -L "$log" ]] || exit 0
+        mkdir -p -- "$GITHUB_WORKSPACE/public-sealed"
+        tail -n 120 "$log" |
+            chat_seal "$GITHUB_WORKSPACE/public-sealed/SomeCam-host-$SOMECAM_DIAGNOSTIC_LANE.cms"
+        exit
+    fi
     [[ -f "$RUNNER_TEMP/somecam-phase-build" && $(cat "$RUNNER_TEMP/somecam-phase-build") == gradle ]] || exit 0
     mkdir -p -- "$GITHUB_WORKSPACE/public-sealed"
     python3 - "$source_dir" "$RUNNER_TEMP/somecam-private-build.log" <<'PY_ERRORS' |

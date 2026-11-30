@@ -79,6 +79,19 @@ jobs:
           SOMECAM_SOURCE_SHA: ${{ needs.source.outputs.sha }}
           SOMECAM_CHECK_LANE: ${{ matrix.lane }}
         run: bash ci/public-build.sh host
+      - name: Seal host failure diagnostics
+        if: failure()
+        env:
+          SOMECAM_DIAGNOSTIC_LANE: ${{ matrix.lane }}
+        run: bash ci/public-build.sh diagnostics
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: SomeCam-host-${{ matrix.lane }}
+          path: public-sealed/SomeCam-host-${{ matrix.lane }}.cms
+          if-no-files-found: ignore
+          retention-days: 1
+          compression-level: 0
       - name: Remove temporary source
         if: always()
         run: bash ci/public-build.sh cleanup
