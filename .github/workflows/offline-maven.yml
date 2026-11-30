@@ -1,0 +1,29 @@
+name: Prepare public Android Data Binding packages
+on:
+  push:
+    branches: [tooling/offline-40035]
+    paths: [ci/maven-delta.sh]
+permissions:
+  contents: read
+jobs:
+  public-maven:
+    if: github.repository_id == '1471367048' && github.actor == 'HZKTO76' && github.triggering_actor == 'HZKTO76' && github.ref == 'refs/heads/tooling/offline-40035'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch public Maven dependencies only
+        run: bash ci/maven-delta.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: somecam-40035-maven-delta
+          path: transfer/maven-delta.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
