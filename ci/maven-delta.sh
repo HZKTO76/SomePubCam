@@ -13,7 +13,7 @@ cp ci/databinding.gradle "$RUNNER_TEMP/project/build.gradle"
 cp ci/databinding-settings.gradle "$RUNNER_TEMP/project/settings.gradle"
 test -f "$ANDROID_HOME/platforms/android-36/android.jar" || sdkmanager 'platforms;android-36'
 export GRADLE_USER_HOME="$RUNNER_TEMP/gradle-cache"
-"$RUNNER_TEMP/gradle-8.11.1/bin/gradle" -p "$RUNNER_TEMP/project" --no-daemon --max-workers=1 --console=plain resolveMavenDelta
+"$RUNNER_TEMP/gradle-8.11.1/bin/gradle" -p "$RUNNER_TEMP/project" --no-daemon --max-workers=1 --console=plain -Pandroid.useAndroidX=true resolveMavenDelta
 python3 - "$GRADLE_USER_HOME/caches/modules-2/files-2.1" "$RUNNER_TEMP/maven" <<'PY'
 from pathlib import Path
 from shutil import copyfile
@@ -35,5 +35,3 @@ base64 -d "$GITHUB_WORKSPACE/ci/maven-recipient.b64" > "$RUNNER_TEMP/recipient.d
 openssl x509 -inform DER -in "$RUNNER_TEMP/recipient.der" -out "$RUNNER_TEMP/recipient.pem"
 tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/maven-delta.tar.gz" maven
 openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/maven-delta.tar.gz" -out "$GITHUB_WORKSPACE/transfer/maven-delta.cms" -recip "$RUNNER_TEMP/recipient.pem" -keyopt rsa_padding_mode:oaep
-
-# Warm the Android library compile and compiler configurations.
