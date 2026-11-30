@@ -4,7 +4,7 @@ umask 077
 
 # Published as ci/public-build.sh in SomePubCam, outside the private source checkout.
 mode=${1:-}
-case "$mode" in resolve|checkout|host|build|stage|seal|unseal|release|await-host|telegram|cleanup|self-test) ;; *) exit 2 ;; esac
+case "$mode" in resolve|checkout|host|build|stage|seal|unseal|diagnostics|release|await-host|telegram|cleanup|self-test) ;; *) exit 2 ;; esac
 
 # Only these controller-owned phase identifiers may enter a public error.
 report_failure() {
@@ -220,7 +220,8 @@ if [[ "$mode" == resolve ]]; then
 import json, re, sys
 request = json.load(open(sys.argv[1]))
 if (not isinstance(request, dict) or request.get('schema') != 1
-        or request.get('send_telegram') is not True
+        or type(request.get('send_telegram')) is not bool
+        or (request['send_telegram'] is False and not isinstance(request.get('artifact_recipient'), str))
         or not isinstance(request.get('source_commit'), str)
         or not re.fullmatch('[0-9a-f]{40}', request['source_commit'])):
     raise SystemExit('Invalid build request')
@@ -264,6 +265,51 @@ ASKPASS
     exit
 fi
 
+# An explicit chat request stores a short-lived CMS envelope for the supplied public certificate.
+chat_request() {
+    [[ "$GITHUB_EVENT_NAME" == push ]] && python3 -c '
+import json, sys
+request = json.load(open(sys.argv[1]))
+sys.exit(request.get("send_telegram") is not False)
+' "$GITHUB_WORKSPACE/ci/build-request.json"
+}
+chat_seal() {
+    local cert
+    cert=$(mktemp "$RUNNER_TEMP/somecam-recipient.XXXXXX")
+    python3 - "$GITHUB_WORKSPACE/ci/build-request.json" "$cert" <<'PY_CERT'
+import base64, json, pathlib, sys
+value = json.load(open(sys.argv[1]))["artifact_recipient"]
+if not isinstance(value, str) or len(value) > 4096:
+    raise SystemExit("Invalid recipient certificate")
+der = base64.b64decode(value, validate=True)
+pathlib.Path(sys.argv[2]).write_bytes(
+    b"-----BEGIN CERTIFICATE-----\n" + base64.encodebytes(der) + b"-----END CERTIFICATE-----\n"
+)
+PY_CERT
+    openssl cms -encrypt -binary -aes-256-gcm -outform DER -out "$1" -recip "$cert" -keyopt rsa_padding_mode:oaep
+    rm -f -- "$cert"
+}
+if [[ "$mode" == diagnostics ]]; then
+    chat_request || exit 0
+    [[ -f "$RUNNER_TEMP/somecam-phase-build" && $(cat "$RUNNER_TEMP/somecam-phase-build") == gradle ]] || exit 0
+    mkdir -p -- "$GITHUB_WORKSPACE/public-sealed"
+    python3 - "$source_dir" "$RUNNER_TEMP/somecam-private-build.log" <<'PY_ERRORS' |
+import pathlib, re, sys, xml.etree.ElementTree as ET
+source, log = map(pathlib.Path, sys.argv[1:])
+for path in sorted((source / "app/build/test-results/testDebugUnitTest").glob("TEST-*.xml")):
+    for case in ET.parse(path).getroot().iter("testcase"):
+        for failure in case.findall("failure"):
+            print(f"{case.get('classname')}.{case.get('name')}: {failure.get('type')}: {failure.get('message')}")
+            print("\n".join((failure.text or "").splitlines()[:12]))
+if log.is_file():
+    for line in log.read_text(errors="replace").splitlines():
+        if re.search(r"\.(?:java|kt):[0-9]+: error:|^> Task .* FAILED$", line):
+            print(line)
+PY_ERRORS
+        chat_seal "$GITHUB_WORKSPACE/public-sealed/SomeCam-build-diagnostics.cms"
+    exit
+fi
+
 if [[ "$mode" == stage || "$mode" == release ]]; then
     mark_phase publication
     check_stage "$output"
@@ -280,7 +326,11 @@ if [[ "$mode" == seal ]]; then
     mark_phase seal
     check_stage "$output"
     [[ ${SOMECAM_VERSION_CODE:-} =~ ^[1-9][0-9]{0,9}$ ]] || exit 2
-    seal_dir "$output" "$GITHUB_WORKSPACE/public-sealed" "SomeCam-$SOMECAM_VERSION_CODE.sealed"
+    chat_request
+    mkdir -p -- "$GITHUB_WORKSPACE/public-sealed"
+    files=("$output"/*.apk)
+    tar -C "$output" -cf - SHA256SUMS.txt "${files[0]##*/}" |
+        chat_seal "$GITHUB_WORKSPACE/public-sealed/SomeCam-$SOMECAM_VERSION_CODE.cms"
     printf 'Checked APK sealed for the run storage.\n' >&9
     exit
 fi
@@ -301,6 +351,7 @@ if [[ "$mode" == await-host ]]; then
 fi
 
 if [[ "$mode" == telegram ]]; then
+    if chat_request; then exit 0; fi
     mark_phase telegram
     check_stage "$output"
     [[ ${SOMECAM_SOURCE_SHA:-} =~ ^[0-9a-f]{40}$ && $(git -C "$source_dir" rev-parse HEAD) == "$SOMECAM_SOURCE_SHA" ]] || exit 2
@@ -397,3 +448,4 @@ if signers != ["7b12875e8172311fecf217e0aa4b4d86d090ae01c50964047d2bae104d91e9d5
 check_stage "$output"
 cat "$output/SHA256SUMS.txt" >&9
 printf 'SomeCam build and signature checks passed.\n' >&9
+
