@@ -2,33 +2,29 @@
 set -euo pipefail
 umask 077
 [[ "$GITHUB_REPOSITORY" == HZKTO76/SomePubCam && "$GITHUB_ACTOR" == HZKTO76 && "$GITHUB_TRIGGERING_ACTOR" == HZKTO76 && "$GITHUB_REF" == refs/heads/tooling/offline-40035 ]]
-url=https://services.gradle.org/distributions/gradle-8.11.1-bin.zip
-curl -fsSL --retry 3 "$url" -o "$RUNNER_TEMP/gradle.zip"
-hash="$(curl -fsSL --retry 3 "$url.sha256")"
-[[ "$hash" =~ ^[a-f0-9]{64}$ ]]
-echo "$hash  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
-unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
-mkdir -p "$RUNNER_TEMP/project" "$GITHUB_WORKSPACE/transfer"
-cp ci/databinding.gradle "$RUNNER_TEMP/project/build.gradle"
-cp ci/databinding-settings.gradle "$RUNNER_TEMP/project/settings.gradle"
-export GRADLE_USER_HOME="$RUNNER_TEMP/gradle-cache"
-"$RUNNER_TEMP/gradle-8.11.1/bin/gradle" -p "$RUNNER_TEMP/project" --no-daemon --max-workers=1 --console=plain resolveMavenDelta
-python3 - "$GRADLE_USER_HOME/caches/modules-2/files-2.1" "$RUNNER_TEMP/maven" <<'PY'
+mkdir -p "$RUNNER_TEMP/maven" "$GITHUB_WORKSPACE/transfer"
+python3 - "$RUNNER_TEMP/maven" <<'PY'
 from pathlib import Path
-from shutil import copyfile
-import sys
-source, target = map(Path, sys.argv[1:])
-seen = 0
-for f in source.glob('*/*/*/*/*'):
-    if not f.is_file(): continue
-    group, module, version, _, name=f.relative_to(source).parts
-    dest=target.joinpath(*group.split('.'),module,version,name)
-    dest.parent.mkdir(parents=True,exist_ok=True)
-    if dest.exists(): assert dest.read_bytes()==f.read_bytes()
-    else: copyfile(f,dest)
-    seen+=1
-assert seen>6
-print(f'Collected {seen} public Maven files')
+import subprocess, sys, xml.etree.ElementTree as ET
+root=Path(sys.argv[1])
+names=('databinding-runtime','databinding-adapters','viewbinding','databinding-compiler','databinding-common','databinding-compiler-common')
+for name in names:
+    target=root/'androidx'/'databinding'/name/'8.10.1'
+    target.mkdir(parents=True,exist_ok=True)
+    url='https://dl.google.com/dl/android/maven2/androidx/databinding/'+name+'/8.10.1/'+name+'-8.10.1'
+    pom=target/(name+'-8.10.1.pom')
+    def fetch(extension, output, required):
+        cmd=['curl','-fsSL','--retry','2',url+'.'+extension,'-o',str(output)]
+        result=subprocess.run(cmd,check=required,capture_output=not required)
+        if result.returncode: output.unlink(missing_ok=True)
+    fetch('pom',pom,True)
+    tree=ET.parse(pom).getroot()
+    packaging=tree.findtext('{*}packaging') or 'jar'
+    if packaging!='pom':
+        assert packaging in ('aar','jar')
+        fetch(packaging,target/(name+'-8.10.1.'+packaging),True)
+    fetch('module',target/(name+'-8.10.1.module'),False)
+print('Fetched the six pinned AndroidX Data Binding components.')
 PY
 base64 -d "$GITHUB_WORKSPACE/ci/maven-recipient.b64" > "$RUNNER_TEMP/recipient.der"
 openssl x509 -inform DER -in "$RUNNER_TEMP/recipient.der" -out "$RUNNER_TEMP/recipient.pem"
