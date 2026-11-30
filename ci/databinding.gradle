@@ -1,0 +1,18 @@
+repositories {
+    google()
+    maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+    maven { url 'https://repo1.maven.org/maven2/' }
+}
+configurations { runtime; compiler }
+dependencies {
+    runtime 'androidx.databinding:databinding-runtime:8.10.1'
+    runtime 'androidx.databinding:databinding-adapters:8.10.1'
+    runtime 'androidx.databinding:viewbinding:8.10.1'
+    runtime 'androidx.core:core-ktx:1.9.0'
+    runtime 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.2.0'
+    runtime 'org.jetbrains:annotations:13.0'
+    compiler 'androidx.databinding:databinding-compiler:8.10.1'
+}
+tasks.register('resolveMavenDelta') {
+    doLast { configurations.runtime.resolve(); configurations.compiler.resolve() }
+}
