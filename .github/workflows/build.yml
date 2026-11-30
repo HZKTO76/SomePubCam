@@ -10,6 +10,14 @@ on:
         description: Private source commit (empty selects current main)
         required: false
         type: string
+      publish_release:
+        description: Publish the checked APK in Releases
+        default: false
+        type: boolean
+      send_telegram:
+        description: Send the checked APK through the configured Telegram bot
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -79,19 +87,6 @@ jobs:
           SOMECAM_SOURCE_SHA: ${{ needs.source.outputs.sha }}
           SOMECAM_CHECK_LANE: ${{ matrix.lane }}
         run: bash ci/public-build.sh host
-      - name: Seal host failure diagnostics
-        if: failure()
-        env:
-          SOMECAM_DIAGNOSTIC_LANE: ${{ matrix.lane }}
-        run: bash ci/public-build.sh diagnostics
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: failure()
-        with:
-          name: SomeCam-host-${{ matrix.lane }}
-          path: public-sealed/SomeCam-host-${{ matrix.lane }}.cms
-          if-no-files-found: ignore
-          retention-days: 1
-          compression-level: 0
       - name: Remove temporary source
         if: always()
         run: bash ci/public-build.sh cleanup
@@ -145,27 +140,33 @@ jobs:
       - name: Seal the checked APK for the run storage
         env:
           SOMECAM_VERSION_CODE: ${{ needs.source.outputs.version }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: bash ci/public-build.sh seal
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: SomeCam-${{ needs.source.outputs.version }}
-          path: public-sealed/SomeCam-${{ needs.source.outputs.version }}.cms
+          path: public-sealed/*
           if-no-files-found: error
           include-hidden-files: false
           retention-days: 1
           compression-level: 0
-      - name: Seal chat build diagnostics
-        if: failure()
-        run: bash ci/public-build.sh diagnostics
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: failure()
-        with:
-          name: SomeCam-chat-diagnostics
-          path: public-sealed/SomeCam-build-diagnostics.cms
-          if-no-files-found: ignore
-          retention-days: 1
-          compression-level: 0
+      - name: Publish release
+        if: inputs.publish_release == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOMECAM_VERSION_CODE: ${{ needs.source.outputs.version }}
+        run: bash ci/public-build.sh release
+      - name: Send checked APK through Telegram bot
+        if: github.event_name == 'push' || inputs.send_telegram == true
+        env:
+          SOMECAM_SOURCE_SHA: ${{ needs.source.outputs.sha }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          TELEGRAM_OWNER: ${{ secrets.TELEGRAM_OWNER }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+          TELEGRAM_TOPIC: ${{ secrets.TELEGRAM_TOPIC }}
+        run: bash ci/public-build.sh telegram
       - name: Remove temporary source and key
         if: always()
         run: bash ci/public-build.sh cleanup
-
