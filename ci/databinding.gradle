@@ -1,18 +1,41 @@
+buildscript {
+    repositories {
+        google()
+        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+        maven { url 'https://repo1.maven.org/maven2/' }
+    }
+    dependencies { classpath 'com.android.tools.build:gradle:8.10.1' }
+}
+apply plugin: 'com.android.library'
+android {
+    namespace = 'org.example.offlinecache'
+    compileSdk = 36
+    defaultConfig { minSdk 26 }
+}
 repositories {
     google()
     maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
     maven { url 'https://repo1.maven.org/maven2/' }
 }
-configurations { runtime; compiler }
+configurations {
+    plainCompiler {
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+            attribute(org.gradle.api.attributes.java.TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE,
+                      objects.named(org.gradle.api.attributes.java.TargetJvmEnvironment, 'standard-jvm'))
+            attribute(org.gradle.api.attributes.java.TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 17)
+        }
+    }
+}
 dependencies {
-    runtime 'androidx.databinding:databinding-runtime:8.10.1'
-    runtime 'androidx.databinding:databinding-adapters:8.10.1'
-    runtime 'androidx.databinding:viewbinding:8.10.1'
-    runtime 'androidx.core:core-ktx:1.9.0'
-    runtime 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.2.0'
-    runtime 'org.jetbrains:annotations:13.0'
-    compiler 'androidx.databinding:databinding-compiler:8.10.1'
+    implementation 'androidx.core:core-ktx:1.9.0'
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.2.0'
+    plainCompiler 'androidx.databinding:databinding-compiler:8.10.1'
 }
 tasks.register('resolveMavenDelta') {
-    doLast { configurations.runtime.resolve(); configurations.compiler.resolve() }
+    doLast {
+        configurations.debugCompileClasspath.resolve()
+        configurations.debugRuntimeClasspath.resolve()
+        try { configurations.plainCompiler.resolve() } catch (Exception e) { logger.warn(e.message) }
+    }
 }
