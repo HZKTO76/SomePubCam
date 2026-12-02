@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "request_id": "2026-12-02-somecam-40040-b",
-  "source_commit": "3d63be050c1879a5e5658caa306f5e9d63d8bcee",
+  "request_id": "2026-12-02-somecam-40040-c",
+  "source_commit": "faa46464bc631630d6cbe638451a1629272c6091",
   "send_telegram": true
 }
