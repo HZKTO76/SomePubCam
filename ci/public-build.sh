@@ -4,7 +4,7 @@ umask 077
 
 # Published as ci/public-build.sh in SomePubCam, outside the private source checkout.
 mode=${1:-}
-case "$mode" in resolve|checkout|host|build|stage|seal|unseal|release|await-host|telegram|cleanup|self-test) ;; *) exit 2 ;; esac
+case "$mode" in resolve|checkout|host|build|stage|seal|unseal|release|await-host|telegram|cleanup|self-test|diagnostics) ;; *) exit 2 ;; esac
 
 # Only these controller-owned phase identifiers may enter a public error.
 report_failure() {
@@ -320,6 +320,22 @@ if [[ "$mode" == telegram ]]; then
         --source-dir "$source_dir" --output-dir "$output" --source-sha "$SOMECAM_SOURCE_SHA" 9>&-
     printf 'Checked APK delivered through Telegram bot.\n' >&9
     exit
+fi
+
+# A failed build: its private log and test reports, encrypted to the owner's recipient certificate (never readable in this public repository)
+if [[ "$mode" == diagnostics ]]; then
+    recipient="$GITHUB_WORKSPACE/ci/diagnostics-recipient.pem"
+    [[ -f $recipient && -d $source_dir ]] || exit 0
+    diag="$RUNNER_TEMP/somecam-diagnostics"
+    rm -rf -- "$diag"
+    mkdir -p -- "$diag" "$GITHUB_WORKSPACE/public-sealed"
+    cp -- "$RUNNER_TEMP/somecam-private-build.log" "$diag/build.log" 2>/dev/null || true
+    if [[ -d "$source_dir/app/build/test-results" ]]; then tar -C "$source_dir/app/build" -cf "$diag/test-results.tar" test-results; fi
+    tar -C "$diag" -czf - . | openssl cms -encrypt -binary -aes256 -outform DER \
+        -out "$GITHUB_WORKSPACE/public-sealed/SomeCam-build-diagnostics.cms" "$recipient" 9>&-
+    rm -rf -- "$diag"
+    printf 'Encrypted build diagnostics sealed.\n' >&9
+    exit 0
 fi
 
 [[ ${SOMECAM_SOURCE_SHA:-} =~ ^[0-9a-f]{40}$ && $(git -C "$source_dir" rev-parse HEAD) == "$SOMECAM_SOURCE_SHA" ]] || exit 2
