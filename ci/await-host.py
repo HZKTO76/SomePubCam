@@ -116,14 +116,14 @@ class Contract(unittest.TestCase):
 
     def test_success_and_unrelated_jobs(self):
         jobs = self.jobs() + [dict(id=100, name="build", status="in_progress", conclusion=None)]
-        self.assertEqual(6, completed(jobs))
+        self.assertEqual(len(EXPECTED), completed(jobs))
 
     def test_pending_and_missing(self):
         self.assertEqual(0, completed([]))
-        self.assertEqual(5, completed(self.jobs()[:-1]))
+        self.assertEqual(len(EXPECTED) - 1, completed(self.jobs()[:-1]))
         jobs = self.jobs()
         jobs[-1].update(status="queued", conclusion=None)
-        self.assertEqual(5, completed(jobs))
+        self.assertEqual(len(EXPECTED) - 1, completed(jobs))
 
     def test_all_unsuccessful_results_reject(self):
         for result in ("failure", "cancelled", "timed_out", "skipped", "neutral", None):
