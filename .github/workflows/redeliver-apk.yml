@@ -56,7 +56,7 @@ jobs:
           if request["version"] != 39981 + run["run_number"] or request["version"] <= 40000:
               raise SystemExit("APK version differs")
           jobs = api(f"actions/runs/{run_id}/jobs?per_page=50")["jobs"]
-          expected_hosts = {f"host ({lane})" for lane in ("shaders", "native-a", "native-b", "native-c", "strip-trailers", "codecs")}
+          expected_hosts = {f"host ({lane})" for lane in ("shaders", "native-a", "native-b", "native-c", "native-d", "strip-trailers", "codecs")}
           if not expected_hosts.issubset({job["name"] for job in jobs if job["conclusion"] == "success"}):
               raise SystemExit("Original host checks did not pass")
           build = next(job for job in jobs if job["name"] == "build")

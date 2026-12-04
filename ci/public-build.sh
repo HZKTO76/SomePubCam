@@ -345,7 +345,7 @@ export GITHUB_SHA="$SOMECAM_SOURCE_SHA"
 unset GITHUB_OUTPUT GITHUB_STEP_SUMMARY GITHUB_ENV GITHUB_PATH
 if [[ "$mode" == host ]]; then
     mark_phase host
-    case ${SOMECAM_CHECK_LANE:-} in shaders|native-a|native-b|native-c|strip-trailers|codecs) ;; *) exit 2 ;; esac
+    case ${SOMECAM_CHECK_LANE:-} in shaders|native-a|native-b|native-c|native-d|strip-trailers|codecs) ;; *) exit 2 ;; esac
     bash "tools/ci/host-$SOMECAM_CHECK_LANE.sh" 9>&-
     printf 'Host checks passed.\n' >&9
     exit

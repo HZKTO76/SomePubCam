@@ -90,7 +90,7 @@ jobs:
                   or run.get("status") != "completed" or run["actor"]["login"] != "HZKTO76"):
               raise SystemExit("The stored APK is not of a main build")
           jobs = api(f'actions/runs/{run["id"]}/jobs?per_page=50')["jobs"]
-          hosts = {f"host ({lane})" for lane in ("shaders", "native-a", "native-b", "native-c", "strip-trailers", "codecs")}
+          hosts = {f"host ({lane})" for lane in ("shaders", "native-a", "native-b", "native-c", "native-d", "strip-trailers", "codecs")}
           if not hosts.issubset({job["name"] for job in jobs if job["conclusion"] == "success"}):
               raise SystemExit("The build's host checks did not pass")
           build = next(job for job in jobs if job["name"] == "build")

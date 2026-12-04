@@ -60,7 +60,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        lane: [shaders, native-a, native-b, native-c, strip-trailers, codecs]
+        lane: [shaders, native-a, native-b, native-c, native-d, strip-trailers, codecs]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
