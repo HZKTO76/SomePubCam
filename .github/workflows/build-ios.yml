@@ -1,0 +1,142 @@
+name: Build SomeCam iOS
+
+# The iOS app from a pinned private source commit (ci/ios-build-request.json), unsigned for re-signing (Sideloadly).
+# This repository is public, so are its logs and artifacts: private build output goes to files only, and the IPA and,
+# on failure, the logs are stored only encrypted to ci/ios-ipa-recipient.pem.
+on:
+  push:
+    branches: [main]
+    paths: [ci/ios-build-request.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: somecam-public-ios
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    if: github.repository_id == '1471367048' && github.actor == 'HZKTO76' && github.triggering_actor == 'HZKTO76' && github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - id: req
+        name: Read the build request
+        run: |
+          read -r sha build < <(python3 -c 'import json; r = json.load(open("ci/ios-build-request.json")); print(r["source_commit"], r["build"])')
+          [[ $sha =~ ^[0-9a-f]{40}$ && $build =~ ^[1-9][0-9]{0,5}$ ]] || { echo "::error::Invalid ci/ios-build-request.json"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "short=${sha:0:10}" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "version=0.4.$build" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/logs" "$RUNNER_TEMP/out" "$GITHUB_WORKSPACE/public-sealed"
+
+      - name: Fetch pinned source
+        env:
+          SOMECAM_SOURCE_TOKEN: ${{ secrets.SOMECAM_SOURCE_TOKEN }}
+          SHA: ${{ steps.req.outputs.sha }}
+        run: |
+          [ -n "$SOMECAM_SOURCE_TOKEN" ] || { echo "::error::SOMECAM_SOURCE_TOKEN is not configured"; exit 1; }
+          src="$RUNNER_TEMP/src"
+          git init -q "$src"
+          auth=$(printf 'x-access-token:%s' "$SOMECAM_SOURCE_TOKEN" | base64 | tr -d '\n')
+          git -C "$src" -c credential.helper= -c http.extraHeader="Authorization: Basic $auth" \
+            fetch -q --no-tags --depth=1 https://github.com/HZKTO76/SomePrivCam.git "$SHA" > "$RUNNER_TEMP/logs/fetch.log" 2>&1 \
+            || { echo "::error::Pinned source fetch failed"; exit 1; }
+          git -C "$src" -c advice.detachedHead=false checkout -q FETCH_HEAD > /dev/null 2>&1
+          [ "$(git -C "$src" rev-parse HEAD)" = "$SHA" ] || { echo "::error::Fetched source does not match the request"; exit 1; }
+          echo "SRC=$src" >> "$GITHUB_ENV"
+          echo "Pinned private source fetched."
+
+      - name: Toolchain
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          brew install xcodegen > "$RUNNER_TEMP/logs/brew.log" 2>&1
+          xcodegen --version
+
+      - name: Interface strings and generated tables
+        working-directory: ${{ env.SRC }}
+        run: |
+          for t in "check_strings.py" "gen_settings_tables.py --check" "gen_parameters.py --check" "gen_ccm_presets.py --check" "gen_settings_ui.py --check"; do
+            python3 ios/tools/$t >> "$RUNNER_TEMP/logs/checks.log" 2>&1 || { echo "::error::ios/tools/${t%% *} failed"; exit 1; }
+          done
+          echo "Checks passed."
+
+      - id: depkey
+        run: echo "key=$(shasum -a 256 "$SRC/ios/tools/build_shader_deps.sh" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: deps
+        with:
+          path: ${{ runner.temp }}/deps/ios
+          key: shader-deps-ios-${{ steps.depkey.outputs.key }}
+      - name: Shader translators for iPhone (glslang, SPIRV-Cross)
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: |
+          bash "$SRC/ios/tools/build_shader_deps.sh" ios "$RUNNER_TEMP/deps" > "$RUNNER_TEMP/logs/deps.log" 2>&1 \
+            || { echo "::error::Shader translator build failed"; exit 1; }
+      - uses: actions/cache/save@v4
+        if: steps.deps.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/deps/ios
+          key: shader-deps-ios-${{ steps.depkey.outputs.key }}
+
+      - name: Archive (unsigned, for re-signing)
+        working-directory: ${{ env.SRC }}/ios
+        env:
+          VERSION: ${{ steps.req.outputs.version }}
+          BUILD: ${{ steps.req.outputs.build }}
+          SHORT: ${{ steps.req.outputs.short }}
+        run: |
+          log="$RUNNER_TEMP/logs/archive.log"
+          xcodegen generate --spec project.yml > "$RUNNER_TEMP/logs/xcodegen.log" 2>&1 || { echo "::error::xcodegen failed"; exit 1; }
+          xcodebuild archive -project SomeCam.xcodeproj -scheme SomeCam -configuration Release \
+            -destination "generic/platform=iOS" -archivePath "$RUNNER_TEMP/SomeCam.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION=$VERSION CURRENT_PROJECT_VERSION=$BUILD \
+            SCAM_GIT_SHA=$SHORT SCAM_DEPS="$RUNNER_TEMP/deps" > "$log" 2>&1 || true
+          grep -q "\*\* ARCHIVE SUCCEEDED \*\*" "$log" || { echo "::error::Archive failed ($(grep -c 'error:' "$log") error lines, sealed log)"; exit 1; }
+          app="$RUNNER_TEMP/SomeCam.xcarchive/Products/Applications/SomeCam.app"
+          test -f "$app/film/scam_film_profiles.txt"
+          /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" -c "Print CFBundleVersion" -c "Print SCAMGitSHA" "$app/Info.plist"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/out/SomeCam-iOS-$VERSION-unsigned.ipa" Payload)
+          (cd "$RUNNER_TEMP/out" && shasum -a 256 *.ipa > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Seal the IPA
+        env:
+          VERSION: ${{ steps.req.outputs.version }}
+        run: |
+          ossl="$(brew --prefix openssl@3)/bin/openssl"
+          tar -C "$RUNNER_TEMP/out" -cf - . | "$ossl" cms -encrypt -binary -aes256 -stream -outform DER \
+            -out "$GITHUB_WORKSPACE/public-sealed/SomeCam-iOS-$VERSION.cms" ci/ios-ipa-recipient.pem
+          ls -la "$GITHUB_WORKSPACE/public-sealed"
+
+      - name: Seal the build logs
+        if: failure()
+        run: |
+          ossl="$(brew --prefix openssl@3)/bin/openssl"
+          tar -C "$RUNNER_TEMP/logs" -czf - . | "$ossl" cms -encrypt -binary -aes256 -outform DER \
+            -out "$GITHUB_WORKSPACE/public-sealed/SomeCam-iOS-logs.cms" ci/ios-ipa-recipient.pem
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: SomeCam-iOS-${{ steps.req.outputs.version }}
+          path: public-sealed/*
+          if-no-files-found: ignore
+          retention-days: 3
+          compression-level: 0
+
+      - name: Remove temporary source
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/src" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/out" "$RUNNER_TEMP/SomeCam.xcarchive" "$RUNNER_TEMP/logs"
