@@ -133,6 +133,9 @@ jobs:
           TELEGRAM_TOPIC: ${{ secrets.TELEGRAM_TOPIC }}
         run: |
           [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT" ] || { echo "Telegram not configured: skipped"; exit 0; }
+          # a test build (the request's "telegram": false, e.g. a bisect of a build error) is not sent
+          send=$(python3 -c 'import json; print(str(json.load(open("ci/ios-build-request.json")).get("telegram", True)).lower())')
+          [ "$send" = "true" ] || { echo "Telegram off for this request: skipped"; exit 0; }
           ipa="$RUNNER_TEMP/out/SomeCam-iOS-$VERSION-unsigned.ipa"
           [ -f "$ipa" ] || { echo "::error::no IPA to send"; exit 1; }
           # the caption: the version and the newest section of ios/CHANGELOG.md (Russian), at most 1024 characters
