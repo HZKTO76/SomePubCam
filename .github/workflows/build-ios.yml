@@ -129,10 +129,11 @@ jobs:
         env:
           VERSION: ${{ steps.req.outputs.version }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+          # the owner's chat (2026-12-11) unless the TELEGRAM_CHAT secret names another
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT || '-1001218461984' }}
           TELEGRAM_TOPIC: ${{ secrets.TELEGRAM_TOPIC }}
         run: |
-          [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT" ] || { echo "Telegram not configured: skipped"; exit 0; }
+          [ -n "$TELEGRAM_BOT_TOKEN" ] || { echo "Telegram not configured (no bot token): skipped"; exit 0; }
           # a test build (the request's "telegram": false, e.g. a bisect of a build error) is not sent
           send=$(python3 -c 'import json; print(str(json.load(open("ci/ios-build-request.json")).get("telegram", True)).lower())')
           [ "$send" = "true" ] || { echo "Telegram off for this request: skipped"; exit 0; }
