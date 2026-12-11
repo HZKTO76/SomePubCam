@@ -2,7 +2,8 @@ name: Build SomeCam iOS
 
 # The iOS app from a pinned private source commit (ci/ios-build-request.json), unsigned for re-signing (Sideloadly).
 # This repository is public, so are its logs and artifacts: private build output goes to files only, and the IPA and,
-# on failure, the logs are stored only encrypted to ci/ios-ipa-recipient.pem.
+# on failure, the logs are stored only encrypted to ci/ios-ipa-recipient.pem; the plain IPA goes only to the owner's Telegram
+# chat through the bot (from 0.4.98, owner 2026-12-11).
 on:
   push:
     branches: [main]
@@ -120,6 +121,47 @@ jobs:
           tar -C "$RUNNER_TEMP/out" -cf - . | "$ossl" cms -encrypt -binary -aes256 -stream -outform DER \
             -out "$GITHUB_WORKSPACE/public-sealed/SomeCam-iOS-$VERSION.cms" ci/ios-ipa-recipient.pem
           ls -la "$GITHUB_WORKSPACE/public-sealed"
+
+      # The plain IPA to the owner's Telegram chat through the bot (the APK builds' secrets): the file leaves only through the
+      # bot, never into this public repository; the log shows only ok / message_id. Skipped when the bot is not configured.
+      - name: Send the IPA to Telegram
+        continue-on-error: true
+        env:
+          VERSION: ${{ steps.req.outputs.version }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+          TELEGRAM_TOPIC: ${{ secrets.TELEGRAM_TOPIC }}
+        run: |
+          [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT" ] || { echo "Telegram not configured: skipped"; exit 0; }
+          ipa="$RUNNER_TEMP/out/SomeCam-iOS-$VERSION-unsigned.ipa"
+          [ -f "$ipa" ] || { echo "::error::no IPA to send"; exit 1; }
+          # the caption: the version and the newest section of ios/CHANGELOG.md (Russian), at most 1024 characters
+          python3 - "$SRC/ios/CHANGELOG.md" "$VERSION" > "$RUNNER_TEMP/cap.txt" <<'PY'
+          import sys
+          lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
+          items, sections = [], 0
+          for line in lines:
+              if line.startswith("## "):
+                  sections += 1
+                  if sections > 1:
+                      break
+                  continue
+              if sections == 1 and line.startswith("- "):
+                  items.append(line)
+          text = "SomeCam iOS " + sys.argv[2] + ("\n\nЧто нового:\n" + "\n".join(items) if items else "")
+          print(text[:1024], end="")
+          PY
+          args=(-F "chat_id=$TELEGRAM_CHAT" -F "document=@$ipa" --form-string "caption=$(cat "$RUNNER_TEMP/cap.txt")")
+          [ -n "$TELEGRAM_TOPIC" ] && args+=(-F "message_thread_id=$TELEGRAM_TOPIC")
+          curl -s --max-time 300 "${args[@]}" "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendDocument" > "$RUNNER_TEMP/tg.json" || true
+          ok=0
+          python3 -c 'import json,sys
+          try: r = json.load(open(sys.argv[1]))
+          except Exception: r = {}
+          print("telegram ok=%s message_id=%s" % (r.get("ok"), (r.get("result") or {}).get("message_id")))
+          sys.exit(0 if r.get("ok") else 1)' "$RUNNER_TEMP/tg.json" || ok=1
+          rm -f "$RUNNER_TEMP/tg.json" "$RUNNER_TEMP/cap.txt"
+          exit $ok
 
       - name: Seal the build logs
         if: failure()
