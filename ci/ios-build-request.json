@@ -2,5 +2,5 @@
  "schema": 1,
  "source_commit": "f2239b10740c3d82010957d16d37c2c2198a39a3",
  "build": 159,
- "telegram": false
+ "telegram": true
 }
