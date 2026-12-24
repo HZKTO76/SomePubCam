@@ -1,6 +1,7 @@
 {
  "schema": 1,
- "source_commit": "044978030bc912aabc1693e8fff5a0cc9a2fc85c",
- "build": 195,
- "telegram": true
+ "source_commit": "7a657bd72926ec0c8d94b403f738bd1a8537d1b6",
+ "build": 196,
+ "telegram": false,
+ "simulator": true
 }
