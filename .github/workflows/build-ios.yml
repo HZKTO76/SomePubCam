@@ -207,6 +207,14 @@ jobs:
     if: needs.simulator-asked.outputs.run == 'true' && github.repository_id == '1471367048' && github.actor == 'HZKTO76' && github.triggering_actor == 'HZKTO76' && github.ref == 'refs/heads/main'
     runs-on: macos-15
     timeout-minutes: 90
+    # a machine for each device: together they are as long as the longest one
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {key: iphone, devices: "iPhone 17 Pro|26.2|unit,screens"}
+          - {key: small, devices: "iPhone SE (3rd generation)|18.6|unit,screens"}
+          - {key: ipad, devices: "iPad mini (A17 Pro)|26.2|screens"}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -265,6 +273,9 @@ jobs:
 
       # the script writes its words to files; only its lines that begin with [sim] (counts) come to this public log
       - name: Build and test in the simulators
+        timeout-minutes: 72
+        env:
+          SIM_DEVICES: ${{ matrix.devices }}
         run: |
           [ -f "$SRC/ios/tools/sim_run.sh" ] || { echo "This source has no simulator run"; exit 0; }
           bash "$SRC/ios/tools/sim_run.sh" "$RUNNER_TEMP/deps" "$RUNNER_TEMP/sim" 2> "$RUNNER_TEMP/logs/sim-errors.log" \
@@ -282,7 +293,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: SomeCam-iOS-simulator-0.4.${{ steps.req.outputs.build }}
+          name: SomeCam-iOS-simulator-0.4.${{ steps.req.outputs.build }}-${{ matrix.key }}
           path: public-sealed/*
           if-no-files-found: ignore
           retention-days: 3
